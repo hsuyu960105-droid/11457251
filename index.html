@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>留學生夜市大冒險！</title>
+    <style>
+        :root {
+            --primary: #ff6b6b;
+            --secondary: #4ecdc4;
+            --accent: #ffe66d;
+            --dark: #2f3e46;
+            --bg: #f7fff7;
+            --text: #1a535c;
+        }
+        * { box-sizing: border-box; font-family: "Comic Sans MS", "Microsoft JhengHei", sans-serif; }
+        body { margin: 0; padding: 0; background-color: var(--bg); display: flex; min-height: 100vh; color: var(--text); }
+        
+        /* 左側邊欄：留學生夜市大冒險 */
+        #sidebar {
+            width: 310px;
+            background: linear-gradient(135deg, var(--dark), #202c33);
+            color: white;
+            padding: 25px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.15);
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 10;
+        }
+        #sidebar h3 { margin-bottom: 20px; border-bottom: 4px dashed var(--secondary); padding-bottom: 10px; width: 100%; text-align: center; color: var(--accent); letter-spacing: 1px; font-size: 1.3rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-bottom: 15px; }
+        .status-item { background: rgba(255,255,255,0.1); padding: 10px 5px; border-radius: 12px; text-align: center; border: 2px solid rgba(255,255,255,0.05); }
+        .status-label { font-size: 0.8rem; color: #ced4da; margin-bottom: 3px; }
+        .status-val { font-size: 1.3rem; font-weight: bold; color: var(--accent); }
+        
+        /* 系統控制功能按鈕 */
+        .control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-bottom: 20px; }
+        .ctrl-btn { background: #6c757d; font-size: 0.9rem; padding: 10px; border-radius: 20px; margin: 0; box-shadow: 0 4px 0 #495057; text-align: center; justify-content: center; width: 100%; color: white; border: none; cursor: pointer; }
+        .ctrl-btn:hover { background: #5a6268; transform: translateY(2px); box-shadow: 0 2px 0 #495057; }
+        .btn-save { background: #28a745; box-shadow: 0 4px 0 #1e7e34; }
+        .btn-save:hover { background: #218838; box-shadow: 0 2px 0 #1e7e34; }
+        .btn-restart { background: #dc3545; box-shadow: 0 4px 0 #bd2130; }
+        .btn-restart:hover { background: #c82333; box-shadow: 0 2px 0 #bd2130; }
+
+        .vocab-list { width: 100%; margin-top: 10px; text-align: left; }
+        .vocab-list h4 { color: var(--secondary); margin-bottom: 8px; font-size: 1rem; border-left: 4px solid var(--primary); padding-left: 8px; }
+        .vocab-badge { display: inline-block; background: #495057; color: #adb5bd; padding: 8px 10px; margin: 4px 0; border-radius: 10px; font-size: 0.82rem; transition: all 0.3s ease; width: 100%; line-height: 1.4; border: 1px solid #6c757d; }
+        .vocab-badge.unlocked { color: var(--dark); background: var(--accent); font-weight: bold; box-shadow: 0 4px 0 #d4af37; border: 1px solid #fff; transform: rotate(-1px); }
+
+        /* 右側主內容區 */
+        #main-container { flex: 1; margin-left: 310px; padding: 30px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .card { background: white; padding: 35px; border-radius: 24px; box-shadow: 0 12px 0px var(--secondary), 0 20px 30px rgba(0,0,0,0.08); max-width: 720px; width: 100%; text-align: center; display: none; border: 4px solid var(--text); position: relative; }
+        .card.active { display: block; animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        
+        /* 平板百分之百相容：純 CSS 插圖看板樣式 */
+        .illustration-board {
+            width: 100%;
+            height: 260px;
+            border-radius: 18px;
+            margin-bottom: 20px;
+            border: 4px solid var(--text);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .ill-title { font-size: 2.2rem; font-weight: bold; margin-bottom: 8px; z-index: 2; text-shadow: 2px 2px 0 #fff; }
+        .ill-subtitle { font-size: 1.2rem; font-weight: bold; z-index: 2; background: rgba(255,255,255,0.85); padding: 5px 15px; border-radius: 30px; border: 2px solid var(--text); }
+        
+        /* 各關卡專屬 CSS 色彩背景 */
+        .bg-cover { background: linear-gradient(135deg, #ff9f43, #ff6b6b); }
+        .bg-bus { background: linear-gradient(135deg, #74b9ff, #0984e3); }
+        .bg-food { background: linear-gradient(135deg, #ffeaa7, #fab1a0); }
+        .bg-drink { background: linear-gradient(135deg, #e0a899, #bcaaa4); }
+        .bg-game { background: linear-gradient(135deg, #a29bfe, #6c5ce7); }
+        .bg-result { background: linear-gradient(135deg, #dfe4ea, #747d8c); }
+
+        /* 裝飾飄浮小圖 */
+        .floating-deco { position: absolute; font-size: 3.5rem; opacity: 0.25; }
+        .deco-l { left: 20px; top: 30px; transform: rotate(-15deg); }
+        .deco-r { right: 20px; bottom: 30px; transform: rotate(15deg); }
+        
+        /* 按鈕樣式 */
+        button { background-color: var(--primary); color: white; border: 3px solid var(--text); padding: 12px 24px; font-size: 1.1rem; border-radius: 50px; cursor: pointer; margin: 8px; transition: all 0.15s ease; font-weight: bold; box-shadow: 0 6px 0 var(--text); }
+        button:hover { background-color: #ff8787; transform: translateY(3px); box-shadow: 0 3px 0 var(--text); }
+        button:active { transform: translateY(6px); box-shadow: none; }
+        
+        .btn-stack { display: flex; flex-direction: column; align-items: center; margin-top: 20px; width: 100%; }
+        .btn-stack button { width: 90%; text-align: left; padding-left: 25px; position: relative; }
+        .btn-stack button::after { content: "✨➔"; position: absolute; right: 25px; }
+        
+        .back-btn { background-color: #f8f9fa; color: var(--text); margin-top: 15px; font-size: 0.9rem; padding: 6px 18px; box-shadow: 0 4px 0 var(--text); }
+        .back-btn:hover { background-color: #e2e6ea; }
+
+        .vocab-box { background-color: #fff3cd; border: 3px solid var(--text); padding: 15px; margin: 15px 0; text-align: left; border-radius: 16px; box-shadow: 4px 4px 0 var(--text); line-height: 1.5; }
+        .vocab-title { font-weight: bold; color: var(--primary); font-size: 1.1rem; margin-bottom: 5px; display: flex; align-items: center; gap: 5px; }
+
+        @keyframes popIn { from { opacity: 0; transform: scale(0.9) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <!-- 左側邊欄：修正為「留學生夜市大冒險」 🧭 -->
+    <div id="sidebar">
+        <h3>🧭 留學生夜市大冒險</h3>
+        
+        <!-- 即時狀態資訊 -->
+        <div class="status-grid">
+            <div class="status-item">
+                <div class="status-label">測驗積分 Score</div>
+                <div class="status-val" id="live-score">0</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">馬克心情 Mood</div>
+                <div class="status-val" id="live-mood">期待 😊</div>
+            </div>
+        </div>
+
+        <!-- 功能控制鍵：存檔與重新 -->
+        <div class="control-grid">
+            <button class="ctrl-btn btn-save" onclick="saveGame()">💾 存檔 (Saves)</button>
+            <button class="ctrl-btn btn-restart" onclick="confirmRestart()">🔄 重新 (Restart)</button>
+        </div>
+        
+        <!-- 生詞庫 -->
+        <div class="vocab-list">
+            <h4>💡 已收集單字 (Vocab)</h4>
+            <div class="vocab-badge" id="v-夜市">1. 夜市 (Night Market) 🔒</div>
+            <div class="vocab-badge" id="v-悠遊卡">2. 悠遊卡 (EasyCard) 🔒</div>
+            <div class="vocab-badge" id="v-排隊">3. 排隊 (Line up) 🔒</div>
+            <div class="vocab-badge" id="v-老闆">4. 老闆 (Boss / Owner) 🔒</div>
+            <div class="vocab-badge" id="v-珍珠奶茶">5. 珍珠奶茶 (Bubble Tea) 🔒</div>
+        </div>
+    </div>
+
+    <!-- 右側主內容區 -->
+    <div id="main-container">
+
+        <!-- 1. 封面頁 -->
+        <div id="p-cover" class="card active">
+            <div style="background: var(--accent); display: inline-block; padding: 4px 15px; border: 2px solid var(--text); border-radius: 10px; font-weight: bold; margin-bottom: 10px; transform: rotate(-2deg);">🔥 超好玩華語解謎</div>
+            <h1 style="font-size: 2.6rem; color: var(--primary); margin: 5px 0 0 0; text-shadow: 2px 2px 0px #fff, 4px 4px 0px var(--text);">🎒 留學生的夜市初體驗</h1>
+            
+            <!-- 作者簽名檔 -->
+            <p style="color: var(--text); font-weight: bold; font-size: 1.1rem; margin: 10px 0 20px 0; background: #e1f5fe; display: inline-block; padding: 5px 15px; border-radius: 8px; border: 1px dashed var(--text);">
+                ✍️ 作者：11457251許佑
+            </p>
+            
+            <!-- 封面純 CSS 插圖看板 (完美防封鎖) -->
+            <div class="illustration-board bg-cover">
+                <div class="floating-deco deco-l">🏮</div>
+                <div class="ill-title" style="color: #ffe66d;">TAIWAN NIGHT MARKET</div>
+                <div class="ill-subtitle" style="color: #ff6b6b;">🌟 歡迎光臨台灣夜市 🌟</div>
+                <div class="floating-deco deco-r">🍢</div>
+            </div>
+            
+            <br>
+            <button onclick="goPage('p-intro')" style="font-size: 1.2rem; padding: 14px 40px; background-color: var(--secondary);">進入冒險指南 ➔</button>
+        </div>
+
+        <!-- 2. 遊戲說明頁 -->
+        <div id="p-intro" class="card">
+            <h2 style="color: var(--primary);">📖 冒險指南 (Game Guide)</h2>
+            <div style="text-align: left; max-width: 600px; margin: 0 auto; line-height: 1.7; font-size: 1rem; color: var(--text);">
+                <p>🥳 <b>歡迎來到台灣！</b> 你將扮演剛到台灣的美國留學生「馬克」，在今晚挑戰最道地的台灣夜市文化！</p>
+                
+                <h3 style="color: var(--primary); margin-top: 15px; margin-bottom: 5px;">🎯 玩家可以學到什麼？</h3>
+                <ul style="padding-left: 20px; margin-top: 5px;">
+                    <li><b>實用華語生詞：</b> 掌握 5 個在台灣生活、逛街必備的核心基礎詞彙（夜市、悠遊卡、排隊、老闆、珍珠奶茶）。</li>
+                    <li><b>在地文化體驗：</b> 學習如何像台灣人一樣搭公車、親切地與攤販互動，並融入手搖飲與夜市排隊的獨特文化。</li>
+                </ul>
+
+                <h3 style="color: var(--primary); margin-top: 15px; margin-bottom: 5px;">🕹️ 如何遊玩？</h3>
+                <ul style="padding-left: 20px; margin-top: 5px;">
+                    <li><b>閱讀故事與抉擇：</b> 閱讀馬克的冒險進度，點擊選項決定他的回應方式。不同的回應會改變左側馬克的<b>「心情 (Mood)」</b>喔！</li>
+                    <li><b>解鎖生詞：</b> 隨著故事推進，左側導航欄的單字會由黃色打亮解鎖，代表你成功收集到裝備！</li>
+                    <li><b>金牌大考驗：</b> 故事結束後將進入 5 題單字測驗，答對一題可獲得 20 分。</li>
+                    <li><b>隨時存檔/重來：</b> 利用左側的 <b>[Saves]</b> 隨時保存目前進度，或點擊 <b>[Restart]</b> 清空資料重新挑戰！</li>
+                </ul>
+            </div>
+            <br>
+            <button onclick="startStory()">出發！衝向夜市！ 🚀</button>
+            <br>
+            <button class="back-btn" onclick="goBack()">← 回到封面頁</button>
+        </div>
+
+        <!-- 3. 第一站：公車站與悠遊卡 -->
+        <div id="p-story-1" class="card">
+            <h2 style="color: var(--primary);">第 1 站：上車必備的神奇卡片</h2>
+            
+            <!-- 第 1 站純 CSS 插圖看板 -->
+            <div class="illustration-board bg-bus">
+                <div class="floating-deco deco-l">🚏</div>
+                <div class="ill-title" style="color: #ffffff;">🚌 市區公車進站中</div>
+                <div class="ill-subtitle" style="color: #0984e3;">💳 逼！請嗶悠遊卡 (EasyCard)</div>
+                <div class="floating-deco deco-r">🏙️</div>
+            </div>
+            
+            <p style="text-align: left; line-height: 1.6;">今晚，同學小明傳訊息說：「走！我們去逛<b>夜市 (Night Market)</b>！」在公車站集合時，公車剛好進站，小明塞給你一張精緻的卡片，說：「在台灣搭公車一定要用這張<b>悠遊卡 (EasyCard)</b>，上下車都要刷一下喔！」</p>
+            
+            <div class="vocab-box">
+                <div class="vocab-title">🎉 獲得新裝備 (Vocab unlocked!)</div>
+                <p style="margin: 0; color: #555; font-size: 0.9rem;">
+                    • <b>夜市</b> [Yèshì] ➜ <b>Night Market</b> (露天美食夜市)<br>
+                    • <b>悠遊卡</b> [Yōuyóukǎ] ➜ <b>EasyCard</b> (台灣交通感應卡)
+                </p>
+            </div>
+
+            <p style="font-weight: bold; color: var(--text);">公車門開了！你要怎麼自信地回應小明？</p>
+            <div class="btn-stack">
+                <button onclick="changeMood('信心 😎'); goStory2()">用中文炫耀：「我有【悠遊卡】，我知道怎麼刷！」</button>
+                <button onclick="changeMood('緊張 😰'); goStory2()">完蛋我好慌："Oh! How do I swipe this card?"</button>
+            </div>
+            <button class="back-btn" onclick="goBack()">← 回到冒險指南</button>
+        </div>
+
+        <!-- 4. 第二站：排隊與老闆 -->
+        <div id="p-story-2" class="card">
+            <h2 style="color: var(--primary);">第 2 站：香噴噴的地瓜球攤</h2>
+            
+            <!-- 第 2 站純 CSS 插圖看板 -->
+            <div class="illustration-board bg-food">
+                <div class="floating-deco deco-l">😋</div>
+                <div class="ill-title" style="color: #d84315;">🍠 QQ 地瓜球攤位</div>
+                <div class="ill-subtitle" style="color: #ffb300;">👥 老闆好！前方排隊中 (Line up)</div>
+                <div class="floating-deco deco-r">🥡</div>
+            </div>
+            
+            <p style="text-align: left; line-height: 1.6;">一進到夜市，就被撲鼻的香氣吸引！前面一個地瓜球攤子圍滿了人，小明興奮地大喊：「這家超酷！你看大家都在<b>排隊 (Line up)</b>，我們也快去尾端跟著排！等一下換我們時，你要叫前方負責炸地瓜球的人為【<b>老闆 (Boss)</b>】來點餐喔！」</p>
+            
+            <div class="vocab-box">
+                <div class="vocab-title">🎉 獲得新裝備 (Vocab unlocked!)</div>
+                <p style="margin: 0; color: #555; font-size: 0.9rem;">
+                    • <b>排隊</b> [Páiduì] ➜ <b>Line up / Queue</b> (依序站成一列等候)<br>
+                    • <b>老闆</b> [Lǎobǎn] ➜ <b>Boss / Shop owner</b> (台灣對攤商的親切稱呼)
+                </p>
+            </div>
+
+            <p style="font-weight: bold; color: var(--text);">終於排到最前面了！滿頭大汗的熱情老闆看著你，你決定：</p>
+            <div class="btn-stack">
+                <button onclick="changeMood('開心 🥰'); goStory3()">勇敢用中文大喊：「【老闆】，我要一包大份地瓜球！」</button>
+                <button onclick="changeMood('害羞 😳'); goStory3()">突然害羞，用手指著地瓜球說--"This one, please..."</button>
+            </div>
+            <button class="back-btn" onclick="goBackToStory1()">← 回到第 1 站 (公車站)</button>
+        </div>
+
+        <!-- 5. 第三站：珍珠奶茶 (已修正字體色彩風格) -->
+        <div id="p-story-3" class="card">
+            <h2 style="color: var(--primary);">第 3 站：傳說中的台灣珍奶</h2>
+            
+            <!-- 第 3 站純 CSS 插圖看板 (將白色字修正為深褐色，完美融入奶茶風格且陰影自然) -->
+            <div class="illustration-board bg-drink">
+                <div class="floating-deco deco-l">🥤</div>
+                <div class="ill-title" style="color: #3e2723;">🧋 台灣經典手搖店</div>
+                <div class="ill-subtitle" style="color: #6d4c41;">✨ 珍珠奶茶 (Bubble Tea) 微糖微冰</div>
+                <div class="floating-deco deco-r">🧊</div>
+            </div>
+            
+            <p style="text-align: left; line-height: 1.6;">吃完乾乾的地瓜球，你覺得嘴巴好渴。小明眨眨眼，帶你走到一家飲料店：「來台灣的終極目標，就是喝一杯正宗的<b>珍珠奶茶 (Bubble Tea)</b>！裡面的黑糖粉圓超 Q 彈，簡真是天堂的滋味！」</p>
+            
+            <div class="vocab-box">
+                <div class="vocab-title">🎉 獲得新裝備 (Vocab unlocked!)</div>
+                <p style="margin: 0; color: #555; font-size: 0.9rem;">
+                    • <b>珍珠奶茶</b> [Zhênzhû nǎichá] ➜ <b>Bubble Tea</b> (風靡全球的奶茶加粉圓飲品)
+                </p>
+            </div>
+
+            <p style="font-weight: bold; color: var(--text);">櫃台店員看著你，你想嘗試用道地的台灣手搖術語點餐：</p>
+            <div class="btn-stack">
+                <button onclick="changeMood('超自豪 😎'); goStory4()">流利地說：「老闆，我要一杯【珍珠奶茶】，微糖微冰！」</button>
+                <button onclick="changeMood('狂暴 🤪'); goStory4()">不管了直接點最甜的：「我要一杯珍奶，全糖、多冰！」</button>
+            </div>
+            <button class="back-btn" onclick="goBackToStory2()">← 回到第 2 站 (地瓜球攤)</button>
+        </div>
+
+        <!-- 6. 第四站：夜市尾聲 -->
+        <div id="p-story-4" class="card">
+            <h2 style="color: var(--primary);">第 4 站：歡樂射氣球與滿載而歸</h2>
+            
+            <!-- 第 4 站純 CSS 插圖看板 -->
+            <div class="illustration-board bg-game">
+                <div class="floating-deco deco-l">🎈</div>
+                <div class="ill-title" style="color: #ffe66d;">🎯 歡樂夜市遊戲攤</div>
+                <div class="ill-subtitle" style="color: #6c5ce7;">🧸 挑戰射氣球！贏得大娃娃</div>
+                <div class="floating-deco deco-r">💥</div>
+            </div>
+            
+            <p style="text-align: left; line-height: 1.6;">喝著超讚的珍珠奶茶，你們還去挑戰了射氣球，幸運地抱回一隻大娃娃！不知不覺夜色已深，肚子填得滿滿的，生詞也學得飽飽的。這趟夜市初體驗簡直太完美了！</p>
+            <p style="color: #27ae60; font-weight: bold; font-size: 1.1rem;">🔥 劇情完美破關！接下來將進入 5 題「生詞大驗收問答題」，準備好了嗎?</p>
+            <br>
+            <button onclick="goPage('p-q1')" style="background-color: var(--accent); color: var(--dark); border-color: var(--dark);">開始金牌測驗！ ➔</button>
+            <br>
+            <button class="back-btn" onclick="goBackToStory3()">← 回到第 3 站 (珍奶店)</button>
+        </div>
+
+        <!-- 7. 問答挑戰區 (5題) -->
+        <!-- Q1 -->
+        <div id="p-q1" class="card">
+            <h3 style="color: var(--primary);">🎯 單字大考驗 (1 / 5)</h3>
+            <p style="font-size: 1.1rem; font-weight: bold;">問題：晚上才開門、賣很多美味小吃與好玩遊戲的露天市集，中文叫什麼？<br><span style="color:#7f8c8d; font-size:0.9rem; font-weight:normal;">(Which one means "Night Market"?)</span></p>
+            <div class="btn-stack">
+                <button onclick="addScore(1, 20); goPage('p-q2')">A. 夜市</button>
+                <button onclick="addScore(1, 0); goPage('p-q2')">B. 超市</button>
+                <button onclick="addScore(1, 0); goPage('p-q2')">C. 菜市場</button>
+            </div>
+            <button class="back-btn" onclick="goPage('p-story-4')">← 返回故事終點</button>
+        </div>
+
+        <!-- Q2 -->
+        <div id="p-q2" class="card">
+            <h3 style="color: var(--primary);">🎯 單字大考驗 (2 / 5)</h3>
+            <p style="font-size: 1.1rem; font-weight: bold;">問題：在台灣搭公車、搭捷運，上下車都要感應一下的卡片是哪一張？<br><span style="color:#7f8c8d; font-size:0.9rem; font-weight:normal;">(Which one means "EasyCard"?)</span></p>
+            <div class="btn-stack">
+                <button onclick="addScore(2, 0); goPage('p-q3')">A. 健保卡</button>
+                <button onclick="addScore(2, 20); goPage('p-q3')">B. 悠遊卡</button>
+                <button onclick="addScore(2, 0); goPage('p-q3')">C. 身分證</button>
+            </div>
+            <button class="back-btn" onclick="goPage('p-q1')">← 回到第 1 題</button>
+        </div>
+
+        <!-- Q3 -->
+        <div id="p-q3" class="card">
+            <h3 style="color: var(--primary);">🎯 單字大考驗 (3 / 5)</h3>
+            <p style="font-size: 1.1rem; font-weight: bold;">問題：當店門口很多人、生意很好時，大家乖乖站成一排等候的動作叫作什麼？<br><span style="color:#7f8c8d; font-size:0.9rem; font-weight:normal;">(Which one means "Line up"?)</span></p>
+            <div class="btn-stack">
+                <button onclick="addScore(3, 20); goPage('p-q4')">A. 排隊</button>
+                <button onclick="addScore(3, 0); goPage('p-q4')">B. 派對</button>
+                <button onclick="addScore(3, 0); goPage('p-q4')">C. 散步</button>
+            </div>
+            <button class="back-btn" onclick="goPage('p-q2')">← 回到第 2 題</button>
+        </div>
+
+        <!-- Q4 -->
+        <div id="p-q4" class="card">
+            <h3 style="color: var(--primary);">🎯 單字大考驗 (4 / 5)</h3>
+            <p style="font-size: 1.1rem; font-weight: bold;">問題：在台灣夜市買東西時，稱呼攤位主人、小吃店主最道地又有禮貌的詞彙是什麼？<br><span style="color:#7f8c8d; font-size:0.9rem; font-weight:normal;">(Which one means "Boss / Owner"?)</span></p>
+            <div class="btn-stack">
+                <button onclick="addScore(4, 0); goPage('p-q5')">A. 校長</button>
+                <button onclick="addScore(4, 20); goPage('p-q5')">B. 老闆</button>
+                <button onclick="addScore(4, 0); goPage('p-q5')">C. 警衛</button>
+            </div>
+            <button class="back-btn" onclick="goPage('p-q3')">← 回到第 3 題</button>
+        </div>
+
+        <!-- Q5 -->
+        <div id="p-q5" class="card">
+            <h3 style="color: var(--primary);">🎯 單字大考驗 (5 / 5)</h3>
+            <p style="font-size: 1.1rem; font-weight: bold;">問題：傳說中的台灣之光，奶茶裡面加上黑色彈牙小粉圓的飲料是什麼？<br><span style="color:#7f8c8d; font-size:0.9rem; font-weight:normal;">(Which one means "Bubble Tea"?)</span></p>
+            <div class="btn-stack">
+                <button onclick="addScore(5, 20); goPage('p-result')">A. 珍珠奶茶</button>
+                <button onclick="addScore(5, 0); goPage('p-result')">B. 柳丁汁</button>
+                <button onclick="addScore(5, 0); goPage('p-result')">C. 美式咖啡</button>
+            </div>
+            <button class="back-btn" onclick="goPage('p-q4')">← 回到第 4 題</button>
+        </div>
+
+
+        <!-- 8. 成果結算頁 -->
+        <div id="p-result" class="card">
+            <h2 style="color: var(--primary); font-size: 2rem;">🏆 大冒險終點！成果結算</h2>
+            
+            <!-- 結算頁純 CSS 插圖看板 -->
+            <div class="illustration-board bg-result">
+                <div class="floating-deco deco-l">🎉</div>
+                <div class="ill-title" style="color: #ff7675; font-size: 3rem; letter-spacing: 2px;">GAME OVER</div>
+                <div class="ill-subtitle" style="color: #2f3e46;">🏁 留學生夜市闖關圓滿結束</div>
+                <div class="floating-deco deco-r">✨</div>
+            </div>
+            
+            <p style="font-size: 1.1rem; font-weight: bold;">恭喜你陪著馬克逛完夜市！你的期末戰績如下：</p>
+            <h1 style="font-size: 3.8rem; color: var(--primary); margin: 10px 0; text-shadow: 3px 3px 0 var(--accent);" id="final-score">0 分</h1>
+            
+            <div id="feedback-text" style="font-size: 1.2rem; font-weight: bold; padding: 20px; border-radius: 16px; margin: 20px 0; border: 3px solid var(--text);">
+                <!-- 動態載入評語 -->
+            </div>
+
+            <button onclick="restartGame()" style="background-color: var(--secondary); box-shadow: 0 6px 0 var(--text);">再玩一次，刷爆滿分！ ↺</button>
+        </div>
+
+    </div>
+
+    <!-- 遊戲核心控制腳本 -->
+    <script>
+        let quizScores = [0, 0, 0, 0, 0, 0]; 
+        let historyPages = []; 
+        let currentActivePage = 'p-cover';
+
+        function goPage(pageId, isBack = false) {
+            if (!isBack && currentActivePage !== pageId) {
+                historyPages.push(currentActivePage);
+            }
+            
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => card.classList.remove('active'));
+            
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) {
+                targetPage.classList.add('active');
+                currentActivePage = pageId;
+            }
+
+            syncVocabStatus(pageId);
+
+            if (pageId === 'p-result') {
+                showFinalFeedback();
+            }
+        }
+
+        function goBack() {
+            if (historyPages.length > 0) {
+                let prevPage = historyPages.pop();
+                goPage(prevPage, true);
+            }
+        }
+
+        function startStory() { goPage('p-story-1'); }
+        function goStory2() { goPage('p-story-2'); }
+        function goBackToStory1() { goPage('p-story-1', true); }
+        function goStory3() { goPage('p-story-3'); }
+        function goBackToStory2() { goPage('p-story-2', true); }
+        function goStory4() { goPage('p-story-4'); }
+        function goBackToStory3() { goPage('p-story-3', true); }
+
+        function syncVocabStatus(pageId) {
+            unlockVocab('夜市', '1. 夜市 (Night Market) 🔒', false);
+            unlockVocab('悠遊卡', '2. 悠遊卡 (EasyCard) 🔒', false);
+            unlockVocab('排隊', '3. 排隊 (Line up) 🔒', false);
+            unlockVocab('老闆', '4. 老闆 (Boss / Owner) 🔒', false);
+            unlockVocab('珍珠奶茶', '5. 珍珠奶茶 (Bubble Tea) 🔒', false);
+
+            if (pageId === 'p-story-1') {
+                unlockVocab('夜市', '1. 夜市 (Night Market) ✨', true);
+                unlockVocab('悠遊卡', '2. 悠遊卡 (EasyCard) ✨', true);
+            } else if (pageId === 'p-story-2') {
+                unlockVocab('夜市', '1. 夜市 (Night Market) ✨', true);
+                unlockVocab('悠遊卡', '2. 悠遊卡 (EasyCard) ✨', true);
+                unlockVocab('排隊', '3. 排隊 (Line up) ✨', true);
+                unlockVocab('老闆', '4. 老闆 (Boss / Owner) ✨', true);
+            } else if (pageId === 'p-story-3' || pageId === 'p-story-4' || pageId.startsWith('p-q') || pageId === 'p-result') {
+                unlockVocab('夜市', '1. 夜市 (Night Market) ✨', true);
+                unlockVocab('悠遊卡', '2. 悠遊卡 (EasyCard) ✨', true);
+                unlockVocab('排隊', '3. 排隊 (Line up) ✨', true);
+                unlockVocab('老闆', '4. 老闆 (Boss / Owner) ✨', true);
+                unlockVocab('珍珠奶茶', '5. 珍珠奶茶 (Bubble Tea) ✨', true);
+            }
+        }
+
+        function unlockVocab(id, text, isUnlock) {
+            const badge = document.getElementById('v-' + id);
+            if (badge) {
+                if (isUnlock) badge.classList.add('unlocked');
+                else badge.classList.remove('unlocked');
+                badge.innerText = text;
+            }
+        }
+
+        function addScore(qNum, pts) {
+            quizScores[qNum] = pts;
+            let total = quizScores.reduce((a, b) => a + b, 0);
+            document.getElementById('live-score').innerText = total;
+        }
+
+        function changeMood(mood) {
+            document.getElementById('live-mood').innerText = mood;
+        }
+
+        function saveGame() {
+            const saveData = {
+                quizScores: quizScores,
+                historyPages: historyPages,
+                currentActivePage: currentActivePage,
+                mood: document.getElementById('live-mood').innerText
+            };
+            localStorage.setItem('night_market_save', JSON.stringify(saveData));
+            alert('💾 遊戲進度存檔成功！');
+        }
+
+        window.onload = function() {
+            const savedData = localStorage.getItem('night_market_save');
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                if(confirm("🔍 偵測到您先前有冒險存檔，是否要「讀取舊進度」繼續遊玩？")) {
+                    quizScores = data.quizScores;
+                    historyPages = data.historyPages;
+                    document.getElementById('live-mood').innerText = data.mood;
+                    let total = quizScores.reduce((a, b) => a + b, 0);
+                    document.getElementById('live-score').innerText = total;
+                    goPage(data.currentActivePage, true);
+                }
+            }
+        };
+
+        function confirmRestart() {
+            if (confirm("🔄 您確定要捨棄目前進度，重頭開始大冒險嗎？")) {
+                restartGame();
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if ((event.ctrlKey || event.metaKey) && event.key === 's') {
+                event.preventDefault();
+                saveGame();
+            }
+        });
+
+        function restartGame() {
+            quizScores = [0, 0, 0, 0, 0, 0];
+            historyPages = [];
+            currentActivePage = 'p-cover';
+            document.getElementById('live-score').innerText = 0;
+            document.getElementById('live-mood').innerText = "期待 😊";
+            localStorage.removeItem('night_market_save');
+            goPage('p-cover', true);
+        }
+
+        function showFinalFeedback() {
+            let total = quizScores.reduce((a, b) => a + b, 0);
+            document.getElementById('final-score').innerText = total + " 分";
+            const box = document.getElementById('feedback-text');
+            
+            if (total >= 80) {
+                box.innerHTML = "🏆 <span style='color: #2ed573;'>太神啦！</span> 你是真正的夜市萬事通！馬克在你的帶領下，已經能像在地人一樣點餐暢遊了！";
+                box.style.backgroundColor = "#e8f8f5";
+            } else if (total >= 60) {
+                box.innerHTML = "👍 <span style='color: #ffa502;'>超棒的！</span> 基本的生活單字你都記起來了，下一次去台灣夜市，直接換你當導遊！";
+                box.style.backgroundColor = "#fef9e7";
+            } else {
+                box.innerHTML = "💪 <span style='color: #ff4757;'>再接再厲！</span> 雖然有些單字不小心選錯了，但別氣餒，點擊重新開始，再陪馬克逛一次吧！";
+                box.style.backgroundColor = "#fdedec";
+            }
+        }
+    </script>
+</body>
+</html>
